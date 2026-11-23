@@ -28,7 +28,7 @@ var TAKIP_EL_DURDU=false;
  };
 
  // --- alt sekmeler: Sıra (Sıra / Her aracın son seferi / Tüm seferler) ve Daha fazla (Sıra ve araçlar / Sıra ayarları / Sefer saatleri / Telefonlar / Diğer)
- var SIRA_ALT=['sira','son','tum'],DAHA_ALT=['sira','ayar','saat','tel','diger'],DAHA_ADMIN=['saat','tel'];
+ var SIRA_ALT=['sira','son','tum'],DAHA_ALT=['sira','ayar','saat','tel','veri','diger'],DAHA_ADMIN=['saat','tel'];
  function altIsaret(onek,liste,k){liste.forEach(function(x){var b=$(onek+x);if(b)b.setAttribute('aria-current',x===k?'true':'false')})}
  window.siraAlt=function(k){
   if(SIRA_ALT.indexOf(k)<0)k='sira';

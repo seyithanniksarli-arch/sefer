@@ -145,7 +145,7 @@ body[data-sekme=aracim] #aksiyon{display:block}
 .altsek button[aria-current=true]{background:var(--kart);color:var(--tab-aktif);font-weight:800;box-shadow:0 1px 3px var(--gol)}
 .alt-pan{display:none}
 #sek_sira[data-alt=sira] [data-p=sira],#sek_sira[data-alt=son] [data-p=son],#sek_sira[data-alt=tum] [data-p=tum],
-#sek_daha[data-alt=sira] [data-p=sira],#sek_daha[data-alt=ayar] [data-p=ayar],#sek_daha[data-alt=saat] [data-p=saat],#sek_daha[data-alt=tel] [data-p=tel],#sek_daha[data-alt=diger] [data-p=diger]{display:block}
+#sek_daha[data-alt=sira] [data-p=sira],#sek_daha[data-alt=ayar] [data-p=ayar],#sek_daha[data-alt=saat] [data-p=saat],#sek_daha[data-alt=tel] [data-p=tel],#sek_daha[data-alt=veri] [data-p=veri],#sek_daha[data-alt=diger] [data-p=diger]{display:block}
 body[data-admin="0"] .sadmin{display:none}
 .rz{background:var(--kirmizi);color:#fff;border-radius:20px;font-size:12px;font-weight:800;padding:1px 8px;min-width:20px;text-align:center}
 #alt button{position:relative}
@@ -268,6 +268,7 @@ span[style*="#d33b34"]{background:var(--kirmizi)!important}
   <button type="button" id="dt_ayar" role="tab" onclick="dahaAlt('ayar')">Sıra ayarları</button>
   <button type="button" id="dt_saat" role="tab" class="sadmin" onclick="dahaAlt('saat')">Sefer saatleri</button>
   <button type="button" id="dt_tel" role="tab" class="sadmin" onclick="dahaAlt('tel')">Telefonlar <span class="rz" id="dt_tel_rz" hidden></span></button>
+  <button type="button" id="dt_veri" role="tab" onclick="dahaAlt('veri')">Veriler</button>
   <button type="button" id="dt_diger" role="tab" onclick="dahaAlt('diger')">Diğer</button>
  </div>
  <!-- Sıra ve araçlar: tarih çubuğu en üstte -->
@@ -305,10 +306,17 @@ span[style*="#d33b34"]{background:var(--kirmizi)!important}
  <div class="alt-pan" data-p="saat"><div id="alanSaat"></div></div>
  <!-- Telefonlar (yönetici) -->
  <div class="alt-pan" data-p="tel"><div id="alanTel"></div></div>
+ <!-- Veriler -->
+ <div class="alt-pan" data-p="veri">
+  <section class="kutu" aria-label="Veriler">
+   <div class="bas"><h2>Veriler</h2></div>
+   <p class="kucuk">Bu cihazdaki günlük kayıtları kopyala ya da başka cihazdan yapıştır.</p>
+   <div class="aks2"><button style="background:var(--mavi)" onclick="veriKopyala()">Verileri kopyala</button><button style="background:var(--yesil)" onclick="veriYapistir()">Verileri yapıştır</button></div>
+  </section>
+ </div>
  <!-- Diğer -->
  <div class="alt-pan" data-p="diger">
   <div id="alanDiger"></div>
-  <details class="bolum" data-k="veri" open><summary>Veriler</summary><p class="kucuk">Bu cihazdaki günlük kayıtları kopyala ya da başka cihazdan yapıştır.</p><div class="aks2"><button style="background:var(--mavi)" onclick="veriKopyala()">Verileri kopyala</button><button style="background:var(--yesil)" onclick="veriYapistir()">Verileri yapıştır</button></div></details>
  </div>
  <div id="bulut" class="kucuk" style="text-align:center;margin:14px 0 0"></div>
  <p class="imza">Seyithan Niksarlı tarafından geliştirildi · BL-105</p>
