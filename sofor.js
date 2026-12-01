@@ -119,7 +119,7 @@ function hesapla(){
  const YK={};const ykE=(p,y)=>{if(y&&y.b&&y.s){const q=y.b.split(':'),r=y.s.split(':');(YK[p]=YK[p]||[]).push([t(+q[0],+q[1]),t(+r[0],+r[1])])}};for(const c of canli){ykE(c.p,d.yok&&d.yok[c.p]);((d.yokEk&&d.yokEk[c.p])||[]).forEach(y=>ykE(c.p,y))}
  const yokMu=(p,s)=>!!YK[p]&&YK[p].some(x=>s>=x[0]&&s<x[1]);
  const BK={};const bekle=c=>{BK[c.p]={c:c,n:0}};
- const YPEN=simdi=='mur'?1:5;const yokSec=s=>{let r=null;for(const p in BK){const b=BK[p];if(!r&&!yokMu(p,s)&&b.n<=YPEN&&s<=a.sinir[b.c.k]){r=b.c;delete BK[p];continue}b.n++;if(b.n>YPEN)delete BK[p]}return r};
+ const YPEN=simdi=='mur'?2:5;const yokSec=s=>{let r=null;for(const p in BK){const b=BK[p];if(!r&&!yokMu(p,s)&&b.n<=YPEN&&s<=a.sinir[b.c.k]){r=b.c;delete BK[p];continue}b.n++;if(b.n>YPEN)delete BK[p]}return r};
  sf.forEach(s=>{
   let secilen=yokSec(s);if(!secilen)
   for(let j=0;j<canli.length;j++){
@@ -513,7 +513,7 @@ function siraDurum(giris){
  if(giris){if(!eb.value){alert('Önce Sıradan çıktım tuşuna basmalısın');return}es.value=hm}
  else{if(!confirm(p+' saat '+hm+' itibarıyla sıradan çıkıyor. Tamam mı?'))return;if(eb.value&&es.value&&es.value!='23:59'){const dd=durum[simdi];dd.yokEk=dd.yokEk||{};(dd.yokEk[p]=dd.yokEk[p]||[]).push({b:eb.value,s:es.value})}eb.value=hm;es.value='23:59'}
  {const dd2=durum[simdi];dd2.yok=dd2.yok||{};dd2.yok[p]={b:eb.value,s:es.value}}kilit=true;araclariCiz();kilit=false;kaydet();hesapla();
- alert(giris?p+' '+hm+' itibarıyla sıraya girdi. Kendi seferi dahil '+(simdi=='mur'?'3':'7')+' sefer içinde yetiştiği ilk sefere girer.':p+' '+hm+' itibarıyla gün sonuna kadar yok sayılıyor.');
+ alert(giris?p+' '+hm+' itibarıyla sıraya girdi. Kendi seferi dahil '+(simdi=='mur'?'4':'7')+' sefer içinde yetiştiği ilk sefere girer.':p+' '+hm+' itibarıyla gün sonuna kadar yok sayılıyor.');
 }
 function carpiMur(txt,el){
  const dm=durum.mur;const SF=seferler(Object.assign({},MUR,GUN[gunOf('mur')].mur));
