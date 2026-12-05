@@ -121,11 +121,13 @@ function hesapla(){
  const BK={};const bekle=c=>{BK[c.p]={c:c,n:0}};
  const YPEN=simdi=='mur'?2:5;const yokSec=s=>{let r=null;for(const p in BK){const b=BK[p];if(!r&&!yokMu(p,s)&&b.n<=YPEN&&s<=a.sinir[b.c.k]){r=b.c;delete BK[p];continue}b.n++;if(b.n>YPEN)delete BK[p]}return r};
  sf.forEach(s=>{
+  const zor=d.onden&&typeof d.onden==='object'?canli.find(c=>d.onden[c.p]===s&&!yokMu(c.p,s)):undefined;
   let secilen=yokSec(s);if(!secilen)
   for(let j=0;j<canli.length;j++){
    const c=canli[(idx+j)%canli.length];
    if(s<=a.sinir[c.k]){if(yokMu(c.p,s)){bekle(c);continue}secilen=c;idx=(idx+j+1)%canli.length;break}
   }
+  if(zor)secilen=zor;// önden çıkış: yalnız bu seferin aracı değişir, dönüş sırası (idx) aynen sürer
   if(!secilen){satirlar+='<tr class="bos"><td>'+fmt(s)+'</td><td>Araç yok</td><td></td><td></td></tr>';return}
   const p=secilen.p;
   say[p]=(say[p]||0)+1;
@@ -135,7 +137,7 @@ function hesapla(){
    if(donus>s)uyari='Hızlanmalı, '+Math.ceil((donus-s)/60)+' dk geç';
   }
   sonCikis[p]=s;(PLAN[p]=PLAN[p]||[]).push(s);
-  satirlar+='<tr'+(uyari?' class="uyari"':'')+'><td>'+fmt(s)+'</td><td>'+p+'</td><td>'+say[p]+'</td><td>'+uyari+'</td></tr>';
+  satirlar+='<tr'+(uyari?' class="uyari"':'')+'><td>'+fmt(s)+'</td><td>'+p+'</td><td>'+say[p]+'</td><td>'+uyari+((zor&&secilen===zor)?(uyari?' · ':'')+'Önden çıkış':'')+'</td></tr>';
  });
  let ozet='<table><tr><th>Araç</th><th>Tür</th><th>Son sefer</th><th>Toplam</th></tr>';
  for(const c of canli){ozet+='<tr><td>'+c.p+'</td><td>'+ADLAR[c.k]+'</td><td>'+(sonCikis[c.p]!==undefined?fmt(sonCikis[c.p]):'-')+'</td><td>'+(say[c.p]||0)+'</td></tr>'}
@@ -376,21 +378,42 @@ function aktifGoster(p,s,el){
  if(e===0)bip(1500,0.8);
  return true;
 }
-function sonSeferBitis(B){try{const L=seferler(sabahOv(durum[B],Object.assign({},B=='mim'?MIM:MUR,GUN[gunOf(B)][B],{gb:(durum[B]||{}).bant})));return L.length?L[L.length-1]+300:1e9}catch(e){return 1e9}}
+function sonSeferSaat(B){try{const L=seferler(sabahOv(durum[B],Object.assign({},B=='mim'?MIM:MUR,GUN[gunOf(B)][B],{gb:(durum[B]||{}).bant})));return L.length?L[L.length-1]:null}catch(e){return null}}
+function sonSeferBitis(B){const x=sonSeferSaat(B);return x===null?1e9:x+300}
+// Dönüş seferi: günün son kalkışı (verilerde yön bayrağı yok). Aracın kendi son seferi buysa, planlı bitişten sonra da
+// araç varış durağına (mim: Fatih Market, mur: Muratçeşme) ulaşana kadar sayaç sürer; konum yoksa planlı bitişten 10 dk sonra kapanır.
+let DONUS_UZAK=false;
+function donusDevam(B,s,TPL){
+ const son=sonSeferSaat(B);if(son===null||!TPL||TPL[TPL.length-1]!==son)return false;
+ const bit=son+300;if(s<bit)return true;
+ let hedef=null;try{hedef=KONUM[B=='mur'?'Muratçeşme':'Fatih Market']}catch(e){}
+ if(!BENKONUM||!hedef||isNaN(hedef[0])||isNaN(hedef[1]))return s<bit+600;
+ const m=mesafe(BENKONUM,hedef);if(m>300)DONUS_UZAK=true;
+ if(s>=bit+7200)return false;
+ return !(m<=150&&(DONUS_UZAK||s>=son+600));
+}
+function seritYaz(s){
+ const e=document.getElementById('sonrakiSerit');if(!e)return;
+ if(!takipT||!TP){e.textContent='';return}
+ const x=TP.find(q=>q>s);e.textContent=x===undefined?'Sıradaki sefer yok':'Sıradaki sefer '+fmt(x).slice(0,5);
+}
 function takip(){
  const p=document.getElementById('benim').value.trim();
  if(!PLAN[p]){alert('Plakan bu günün listesinde bulunamadı. Plakayı ve tarihi kontrol et.');return}try{localStorage.setItem('benim',p);localStorage.setItem('benimHat',simdi)}catch(e){}TP=PLAN[p].slice();TB=simdi;
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}
  if(window.Notification&&Notification.permission=='default')Notification.requestPermission();
  if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
- clearInterval(takipT);uyarildi={};gpsBaslat(p);
+ clearInterval(takipT);uyarildi={};DONUS_UZAK=false;gpsBaslat(p);
  takipT=setInterval(()=>{
   const n=ND(),sn=Math.floor(n.getTime()/1000);if(sn===TIKSN)return;TIKSN=sn;const s=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
   try{tokatUyari(p,s)}catch(e){}
-  if(s>=sonSeferBitis(TB||simdi)){AKT=null;document.getElementById('sayac').innerHTML='<section class="akt"><div class="akt-gov"><p class="akt-plan">Bugünkü seferler bitti.</p></div></section>'+SAATY();clearInterval(takipT);return}
+  seritYaz(s);
+  const dd=donusDevam(TB||simdi,s,TP);
+  if(s>=sonSeferBitis(TB||simdi)&&!dd){AKT=null;document.getElementById('sayac').innerHTML='<section class="akt"><div class="akt-gov"><p class="akt-plan">Bugünkü seferler bitti.</p></div></section>'+SAATY();clearInterval(takipT);return}
   if(CPAY&&!canliPencere(p))canliGonder(p);if(aktifGoster(p,s,document.getElementById('sayac')))return;
   const sonraki=TP.find(x=>x>=s);
   const el=document.getElementById('sayac');
+  if(sonraki===undefined&&dd){el.innerHTML='<section class="akt"><div class="akt-gov"><p class="akt-plan">Dönüş seferi sürüyor. '+(TB=='mur'?'Muratçeşme':'Fatih Market')+'\'a varınca sayaç kapanır.</p></div></section>'+SAATY();return}
   if(sonraki===undefined){el.innerHTML='<section class="akt"><div class="akt-gov"><p class="akt-plan">Bugün başka seferin yok.</p></div></section>'+SAATY();clearInterval(takipT);return}
   const kalan=sonraki-s;
   if(kalan<=300&&!uyarildi[sonraki]){uyarildi[sonraki]=1;bip(880,0.6);setTimeout(()=>bip(880,0.6),800);if(navigator.vibrate)navigator.vibrate([500,200,500]);if(window.Notification&&Notification.permission=='granted')new Notification('5 dakika kaldı',{body:p+' – '+fmt(sonraki)+' seferi'})}
@@ -653,3 +676,30 @@ tarihSec(tarih,true);
 document.addEventListener('change',()=>kaydet());
 document.addEventListener('input',()=>kaydet());
 window.addEventListener('beforeunload',kaydet);
+// --- Önden çıkış: bugünkü seferlerden biri seçilir, araç yalnız o sefere konur (tek seferlik); sonraki turda normal sıra sürer.
+function ondenPlaka(){const v=document.getElementById('benim').value.trim();const r=v?plakaBul(v).find(x=>x.hat===simdi):null;return r?r.plaka:null}
+function ondenKapat(){const e=document.getElementById('ondenKutu');if(e)e.remove()}
+function ondenAc(){
+ const p=ondenPlaka();
+ if(!p){alert('Önce plakanı yaz. Plakan bu durağın listesinde bulunamadı.');return}
+ oku();const d=durum[simdi];
+ if((d.ariza||{})[p]){alert('Araç arızalı işaretli, önden çıkış yapılamaz.');return}
+ const sf=seferler(ayar()),cur=d.onden&&d.onden[p];
+ ondenKapat();
+ const k=document.createElement('div');k.id='ondenKutu';k.className='onden-kutu';
+ k.innerHTML='<div class="onden-kart" role="dialog" aria-label="Önden çıkış"><h2>Önden çıkış</h2><p class="kucuk">'+p+' · '+(simdi=='mur'?'Muratçeşme':'Mimarsinan')+'. Bugünkü seferlerden birini seç; araç yalnız o sefere konur, sonraki turda normal sıra devam eder.</p><div class="onden-liste">'+
+  sf.map(x=>'<button type="button" data-os="'+x+'"'+(x===cur?' class="sec"':'')+'>'+fmt(x).slice(0,5)+'</button>').join('')+'</div>'+
+  (cur!==undefined?'<button type="button" class="onden-kaldir" data-ok="1">Önden çıkışı kaldır ('+fmt(cur).slice(0,5)+')</button>':'')+
+  '<button type="button" class="onden-vazgec" data-ov="1">Vazgeç</button></div>';
+ k.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b){if(ev.target===k)ondenKapat();return}
+  if(b.dataset.ov){ondenKapat();return}
+  if(b.dataset.ok){const dd=durum[simdi];if(dd.onden)delete dd.onden[p];ondenKapat();ondenUygula(p);alert(p+' aracının önden çıkışı kaldırıldı. Normal sıra geçerli.');return}
+  if(b.dataset.os){const x=+b.dataset.os,dd=durum[simdi];dd.onden=dd.onden&&typeof dd.onden==='object'?dd.onden:{};dd.onden[p]=x;ondenKapat();ondenUygula(p);alert(p+' aracı '+fmt(x).slice(0,5)+' seferine önden alındı. Yalnızca bu sefer için geçerli; sonraki turda normal sıra devam eder.')}
+ });
+ document.body.appendChild(k);
+}
+function ondenUygula(p){
+ kaydet();hesapla();
+ try{if(takipT&&TP&&TB===simdi&&PLAN[p])TP=PLAN[p].slice()}catch(e){}
+}
