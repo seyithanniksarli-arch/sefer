@@ -380,17 +380,24 @@ function aktifGoster(p,s,el){
 }
 function sonSeferSaat(B){try{const L=seferler(sabahOv(durum[B],Object.assign({},B=='mim'?MIM:MUR,GUN[gunOf(B)][B],{gb:(durum[B]||{}).bant})));return L.length?L[L.length-1]:null}catch(e){return null}}
 function sonSeferBitis(B){const x=sonSeferSaat(B);return x===null?1e9:x+300}
-// Dönüş seferi: günün son kalkışı (verilerde yön bayrağı yok). Aracın kendi son seferi buysa, planlı bitişten sonra da
-// araç varış durağına (mim: Fatih Market, mur: Muratçeşme) ulaşana kadar sayaç sürer; konum yoksa planlı bitişten 10 dk sonra kapanır.
-let DONUS_UZAK=false;
+// Dönüş seferi: aracın HER seferinde Metrobüs'ten durağa geri dönüş kısmı. Sefer planlı bitişinden (kalkış+300 sn) sonra,
+// araç varış durağına (mim: Fatih Market, mur: Muratçeşme) ulaşana kadar sayaç sürer. Yeni sefer kalkınca önceki seferin dönüşü biter.
+// Konum ya da durak işareti yoksa planlı bitişten 10 dk sonra kapanır. Güvenlik sınırı: planlı bitişten 2 saat.
+let DONUS_UZAK=false,DONUS_SEFER=null,DONUS_BITTI={};
 function donusDevam(B,s,TPL){
- const son=sonSeferSaat(B);if(son===null||!TPL||TPL[TPL.length-1]!==son)return false;
- const bit=son+300;if(s<bit)return true;
+ if(!TPL||!TPL.length)return false;
+ let x=null;for(const t of TPL){if(t<=s)x=t}
+ if(x===null)return false;
+ const bit=x+300;if(s<bit)return false;
+ if(DONUS_SEFER!==x){DONUS_SEFER=x;DONUS_UZAK=false}
+ if(DONUS_BITTI[x])return false;
  let hedef=null;try{hedef=KONUM[B=='mur'?'Muratçeşme':'Fatih Market']}catch(e){}
- if(!BENKONUM||!hedef||isNaN(hedef[0])||isNaN(hedef[1]))return s<bit+600;
- const m=mesafe(BENKONUM,hedef);if(m>300)DONUS_UZAK=true;
- if(s>=bit+7200)return false;
- return !(m<=150&&(DONUS_UZAK||s>=son+600));
+ let dev;
+ if(s>=bit+7200)dev=false;
+ else if(!BENKONUM||!hedef||isNaN(hedef[0])||isNaN(hedef[1]))dev=s<bit+600;
+ else{const m=mesafe(BENKONUM,hedef);if(m>300)DONUS_UZAK=true;dev=!(m<=150&&DONUS_UZAK)}
+ if(!dev)DONUS_BITTI[x]=1;
+ return dev;
 }
 function seritYaz(s){
  const e=document.getElementById('sonrakiSerit');if(!e)return;
@@ -403,7 +410,7 @@ function takip(){
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}
  if(window.Notification&&Notification.permission=='default')Notification.requestPermission();
  if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
- clearInterval(takipT);uyarildi={};DONUS_UZAK=false;gpsBaslat(p);
+ clearInterval(takipT);uyarildi={};DONUS_UZAK=false;DONUS_SEFER=null;DONUS_BITTI={};gpsBaslat(p);
  takipT=setInterval(()=>{
   const n=ND(),sn=Math.floor(n.getTime()/1000);if(sn===TIKSN)return;TIKSN=sn;const s=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
   try{tokatUyari(p,s)}catch(e){}
