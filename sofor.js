@@ -118,16 +118,32 @@ function hesapla(){
  let idx=0,satirlar='';
  const YK={};const ykE=(p,y)=>{if(y&&y.b&&y.s){const q=y.b.split(':'),r=y.s.split(':');(YK[p]=YK[p]||[]).push([t(+q[0],+q[1]),t(+r[0],+r[1])])}};for(const c of canli){ykE(c.p,d.yok&&d.yok[c.p]);((d.yokEk&&d.yokEk[c.p])||[]).forEach(y=>ykE(c.p,y))}
  const yokMu=(p,s)=>!!YK[p]&&YK[p].some(x=>s>=x[0]&&s<x[1]);
- const BK={};const bekle=c=>{BK[c.p]={c:c,n:0}};
+ const YER={};const BK={};const bekle=c=>{BK[c.p]={c:c,n:0}};
  const YPEN=simdi=='mur'?2:5;const yokSec=s=>{let r=null;for(const p in BK){const b=BK[p];if(!r&&!yokMu(p,s)&&b.n<=YPEN&&s<=a.sinir[b.c.k]){r=b.c;delete BK[p];continue}b.n++;if(b.n>YPEN)delete BK[p]}return r};
  sf.forEach(s=>{
   const zor=d.onden&&typeof d.onden==='object'?canli.find(c=>d.onden[c.p]===s&&!yokMu(c.p,s)):undefined;
-  let secilen=yokSec(s);if(!secilen)
-  for(let j=0;j<canli.length;j++){
-   const c=canli[(idx+j)%canli.length];
-   if(s<=a.sinir[c.k]){if(yokMu(c.p,s)){bekle(c);continue}secilen=c;idx=(idx+j+1)%canli.length;break}
+  let secilen=yokSec(s);
+  if(zor&&secilen&&secilen!==zor)BK[secilen.p]={c:secilen,n:0};// önden çıkış: bekleyen araç sırasını kaybetmesin
+  if(zor&&secilen&&secilen!==zor)secilen=null;
+  const tara=yoksay=>{
+   for(let j=0;j<canli.length;j++){
+    const c=canli[(idx+j)%canli.length];
+    if(s<=a.sinir[c.k]){
+     if(yokMu(c.p,s)){if(!zor)bekle(c);continue}
+     if(!yoksay&&YER[c.p]){if(!zor){delete YER[c.p];yer=c;yerJ=j}continue}// önden çıkan aracın normal sırası: bir kez atlanır
+     return {c:c,j:j};
+    }
+   }
+   return null;
+  };
+  let yer=null,yerJ=0;
+  if(!secilen||zor){
+   let r=tara(false);if(!r&&yer)r=tara(true);// tek araç kalırsa atlanan araç boşa gitmesin
+   if(!zor&&!secilen&&r){secilen=r.c;idx=(idx+r.j+1)%canli.length}
+   else if(zor&&r&&r.c===zor){idx=(idx+r.j+1)%canli.length}// zaten sırası gelen araç: kaydırma yok
+   else if(zor){YER[zor.p]=1}// sıra korunur (idx ilerlemez), araç sonraki normal sırasında bir kez atlanır
   }
-  if(zor)secilen=zor;// önden çıkış: yalnız bu seferin aracı değişir, dönüş sırası (idx) aynen sürer
+  if(zor)secilen=zor;// önden çıkış: yalnız bu seferin aracı değişir
   if(!secilen){satirlar+='<tr class="bos"><td>'+fmt(s)+'</td><td>Araç yok</td><td></td><td></td></tr>';return}
   const p=secilen.p;
   say[p]=(say[p]||0)+1;
@@ -379,23 +395,23 @@ function aktifGoster(p,s,el){
  return true;
 }
 function sonSeferSaat(B){try{const L=seferler(sabahOv(durum[B],Object.assign({},B=='mim'?MIM:MUR,GUN[gunOf(B)][B],{gb:(durum[B]||{}).bant})));return L.length?L[L.length-1]:null}catch(e){return null}}
-function sonSeferBitis(B){const x=sonSeferSaat(B);return x===null?1e9:x+300}
-// Dönüş seferi: aracın HER seferinde Metrobüs'ten durağa geri dönüş kısmı. Sefer planlı bitişinden (kalkış+300 sn) sonra,
-// araç varış durağına (mim: Fatih Market, mur: Muratçeşme) ulaşana kadar sayaç sürer. Yeni sefer kalkınca önceki seferin dönüşü biter.
-// Konum ya da durak işareti yoksa planlı bitişten 10 dk sonra kapanır. Güvenlik sınırı: planlı bitişten 2 saat.
+function tripT(B,x){const D=dur2(x,B);return D[D.length-1][1]*60}// aktifGoster'deki sefer bitişiyle (tr) aynı süre
+function sonSeferBitis(B){const x=sonSeferSaat(B);return x===null?1e9:x+tripT(B,x)}
+// Dönüş seferi: aracın HER seferinde, sefer bitişinden (kalkış+T) sonra araç varış durağına (mim: Fatih Market, mur: Muratçeşme)
+// ulaşana kadar sayaç sürer; varınca (300 m'den fazla uzaklaştıktan sonra 150 m içine girince) o anda kapanır.
+// Varılamazsa planlı bitişten (D+T) 15 dk, konum/durak işareti yoksa 10 dk sonra kapanır. Yeni sefer kalkınca önceki dönüş biter.
 let DONUS_UZAK=false,DONUS_SEFER=null,DONUS_BITTI={};
 function donusDevam(B,s,TPL){
  if(!TPL||!TPL.length)return false;
  let x=null;for(const t of TPL){if(t<=s)x=t}
  if(x===null)return false;
- const bit=x+300;if(s<bit)return false;
+ const bit=x+tripT(B,x);if(s<bit)return false;
  if(DONUS_SEFER!==x){DONUS_SEFER=x;DONUS_UZAK=false}
  if(DONUS_BITTI[x])return false;
  let hedef=null;try{hedef=KONUM[B=='mur'?'Muratçeşme':'Fatih Market']}catch(e){}
  let dev;
- if(s>=bit+7200)dev=false;
- else if(!BENKONUM||!hedef||isNaN(hedef[0])||isNaN(hedef[1]))dev=s<bit+600;
- else{const m=mesafe(BENKONUM,hedef);if(m>300)DONUS_UZAK=true;dev=!(m<=150&&DONUS_UZAK)}
+ if(!BENKONUM||!hedef||isNaN(hedef[0])||isNaN(hedef[1]))dev=s<bit+600;// konum/durak yok: planlı bitişten 10 dk sonra
+ else{const m=mesafe(BENKONUM,hedef);if(m>300)DONUS_UZAK=true;dev=!(m<=150&&DONUS_UZAK)&&s<bit+900}// varış: anında kapanır; varılmadıysa planlı bitişten 15 dk sonra
  if(!dev)DONUS_BITTI[x]=1;
  return dev;
 }
