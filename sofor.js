@@ -108,7 +108,7 @@ function araclariCiz(){
  document.getElementById('araclar').innerHTML=h;document.getElementById('araclar').dataset.hat=simdi;siraKilit();
 }
 function hesapla(){
- oku();
+ oku();try{ondenGuncelle()}catch(e){}
  const a=ayar(),d=durum[simdi];
  const sonE=document.getElementById('sonSefer'),tumE=document.getElementById('tumSeferler');const yaz=(x,y)=>{if(sonE)sonE.innerHTML=x;if(tumE)tumE.innerHTML=y};
  const canli=plakaListesi().filter(p=>!d.ariza[p]).map(p=>({p:p,k:a.turler.includes(d.tur[p])?d.tur[p]:'nobetci'}));
@@ -707,11 +707,13 @@ function ondenAc(){
  if(!p){alert('Önce plakanı yaz. Plakan bu durağın listesinde bulunamadı.');return}
  oku();const d=durum[simdi];
  if((d.ariza||{})[p]){alert('Araç arızalı işaretli, önden çıkış yapılamaz.');return}
- const sf=seferler(ayar()),cur=d.onden&&d.onden[p];
+ const cur=d.onden&&d.onden[p];let sf=seferler(ayar());
+ let bos=false;
+ if(tarih===gunStr(new Date())){const n=ND(),sn=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();sf=sf.filter(x=>x>sn);bos=sf.length==0}// bugün: yalnız şu andan sonraki seferler
  ondenKapat();
  const k=document.createElement('div');k.id='ondenKutu';k.className='onden-kutu';
  k.innerHTML='<div class="onden-kart" role="dialog" aria-label="Önden çıkış"><h2>Önden çıkış</h2><p class="kucuk">'+p+' · '+(simdi=='mur'?'Muratçeşme':'Mimarsinan')+'. Bugünkü seferlerden birini seç; araç yalnız o sefere konur, sonraki turda normal sıra devam eder.</p><div class="onden-liste">'+
-  sf.map(x=>'<button type="button" data-os="'+x+'"'+(x===cur?' class="sec"':'')+'>'+fmt(x).slice(0,5)+'</button>').join('')+'</div>'+
+  (bos?'<p class="kucuk" data-bos="1">Bugün bu saatten sonra sefer yok.</p>':'')+sf.map(x=>'<button type="button" data-os="'+x+'"'+(x===cur?' class="sec"':'')+'>'+fmt(x).slice(0,5)+'</button>').join('')+'</div>'+
   (cur!==undefined?'<button type="button" class="onden-kaldir" data-ok="1">Önden çıkışı kaldır ('+fmt(cur).slice(0,5)+')</button>':'')+
   '<button type="button" class="onden-vazgec" data-ov="1">Vazgeç</button></div>';
  k.addEventListener('click',ev=>{
@@ -722,6 +724,20 @@ function ondenAc(){
  });
  document.body.appendChild(k);
 }
+// Aracım: plaka kartı altında önden çıkış satırı (yalnız bugünün kaydında ve ayar varsa)
+function ondenGuncelle(){
+ const e=document.getElementById('ondenSatir');if(!e)return;
+ let x;try{const p=ondenPlaka(),d=durum[simdi],o=d&&d.onden&&typeof d.onden==='object'?d.onden:null;x=p&&o&&o[p]!==undefined&&tarih===gunStr(new Date())?o[p]:undefined}catch(er){x=undefined}
+ if(x===undefined){e.hidden=true;e.innerHTML='';return}
+ e.hidden=false;e.innerHTML='<span>Önden çıkış: <b>'+fmt(x).slice(0,5)+'</b></span><button type="button" onclick="ondenSil()">Sil</button>';
+}
+function ondenSil(){
+ const p=ondenPlaka();if(!p)return;
+ const d=durum[simdi];if(d&&d.onden)delete d.onden[p];
+ ondenUygula(p);
+ alert('Önden çıkış iptal edildi. Sıranız normal saate göre hesaplandı.');
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='benim')ondenGuncelle()});
 function ondenUygula(p){
  kaydet();hesapla();
  try{if(takipT&&TP&&TB===simdi&&PLAN[p])TP=PLAN[p].slice()}catch(e){}
