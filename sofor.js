@@ -378,11 +378,11 @@ function durakListe(dep,D,hi,B){
  return h+'</div></section>';
 }
 const SAATY=()=>typeof saatYazi==='function'?saatYazi():'';
-function aktifGoster(p,s,el){
+function aktifGoster(p,s,el,atla){
  const B=TB||simdi;
  let dep=null;
  for(const x of (TP||PLAN[p]||[])){const D=dur2(x,B);const LP=TP||PLAN[p]||[];const nx=LP[LP.indexOf(x)+1];const son=Math.min(x+D[D.length-1][1]*60+600,nx!==undefined?nx-300:1e9);if(s>=x-15&&s<son&&!VARDI[x]){dep=x;break}}
- if(dep===null){AKT=null;return false}{const Dt=dur2(dep,TB||simdi),tr=Dt[Dt.length-1][1]*60;if(s-dep>=tr){AKT=null;const m=Math.floor(tr/60),sn=Math.round(tr%60);el.innerHTML=aktKart('AKTİF SEFER',fmt(dep).slice(0,5)+' kalkış',String(m).padStart(2,'0')+':'+String(sn).padStart(2,'0'),'Sefer tamamlandı',fmt(dep)+' seferi')+SAATY();return true}}AKT=dep;
+ if(dep===null){AKT=null;return false}{const Dt=dur2(dep,TB||simdi),tr=Dt[Dt.length-1][1]*60;if(s-dep>=tr){AKT=null;if(atla)return false;const m=Math.floor(tr/60),sn=Math.round(tr%60);el.innerHTML=aktKart('AKTİF SEFER',fmt(dep).slice(0,5)+' kalkış',String(m).padStart(2,'0')+':'+String(sn).padStart(2,'0'),'Sefer tamamlandı',fmt(dep)+' seferi')+SAATY();return true}}AKT=dep;
  const D=dur2(dep,B),e=s-dep;
  let ad=B=='mur'?'Muratçeşme – kalkış':'Fatih Market – kalkış',hedef=dep;
  if(e>=0){const h=D.find(x=>(Math.floor(x[1])+1)*60>e)||D[D.length-1];ad=h[0];hedef=dep+h[1]*60}
@@ -433,7 +433,7 @@ function takip(){
   seritYaz(s);
   const dd=donusDevam(TB||simdi,s,TP);
   if(s>=sonSeferBitis(TB||simdi)&&!dd){AKT=null;document.getElementById('sayac').innerHTML='<section class="akt"><div class="akt-gov"><p class="akt-plan">Bugünkü seferler bitti.</p></div></section>'+SAATY();clearInterval(takipT);return}
-  if(CPAY&&!canliPencere(p))canliGonder(p);if(aktifGoster(p,s,document.getElementById('sayac')))return;
+  if(CPAY&&!canliPencere(p))canliGonder(p);if(aktifGoster(p,s,document.getElementById('sayac'),dd||TP.find(x=>x>=s)===undefined))return;// dönüş sürerken ya da sefer kalmadıysa "Sefer tamamlandı" kartı kapanış/dönüş mantığını maskelemesin
   const sonraki=TP.find(x=>x>=s);
   const el=document.getElementById('sayac');
   if(sonraki===undefined&&dd){el.innerHTML='<section class="akt"><div class="akt-gov"><p class="akt-plan">Dönüş seferi sürüyor. '+(TB=='mur'?'Muratçeşme':'Fatih Market')+'\'a varınca sayaç kapanır.</p></div></section>'+SAATY();return}
