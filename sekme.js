@@ -157,6 +157,18 @@ var TAKIP_EL_DURDU=false;
  window.addEventListener('load',olc);
  try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(olc)}catch(e){}
 
+ // Sürüm satırı: sw.js'deki VERSION okunur; hata olursa satır gizli kalır
+ function surumYaz(){
+  try{
+   var el=$('surumSatir');if(!el||!window.fetch)return;
+   fetch('sw.js',{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+    var m=/VERSION\s*=\s*'([^']+)'/.exec(t||'');
+    if(m){el.textContent='Sürüm '+m[1];el.hidden=false}
+   }).catch(function(){});
+  }catch(e){}
+ }
+ surumYaz();
+
  altSekme('aracim');
  yenile();
 })();
