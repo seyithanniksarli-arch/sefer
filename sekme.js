@@ -2,7 +2,7 @@
 // Her açılışta "Aracım" sekmesiyle başlar; son sekme hatırlanmaz.
 var TAKIP_EL_DURDU=false;
 (function(){
- var SEK=['aracim','sira','seferler','daha'];
+ var SEK=['aracim','sira','daha'];
  var kok=document.documentElement;
  function $(i){return document.getElementById(i)}
  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -27,8 +27,8 @@ var TAKIP_EL_DURDU=false;
   if(k==='daha'&&typeof HARITA!=='undefined'&&HARITA){setTimeout(function(){try{HARITA.invalidateSize()}catch(e){}},80)}
  };
 
- // --- alt sekmeler: Sıra (Sıra / Her aracın son seferi / Tüm seferler) ve Daha fazla (Sıra ve araçlar / Sıra ayarları / Sefer saatleri / Telefonlar / Diğer)
- var SIRA_ALT=['sira','son','tum'],DAHA_ALT=['sira','ayar','saat','tel','veri','diger'],DAHA_ADMIN=['saat','tel'];
+ // --- alt sekmeler: Sıra (Sıra / Her aracın son seferi / Tüm seferler) ve Daha fazla (Sıra ve araçlar / Sıra ayarları / Sefer saatleri / Günün uzatması / Telefonlar / Veriler / Diğer)
+ var SIRA_ALT=['sira','son','tum'],DAHA_ALT=['sira','ayar','saat','uzat','tel','veri','diger'],DAHA_ADMIN=['saat','tel'];
  function altIsaret(onek,liste,k){liste.forEach(function(x){var b=$(onek+x);if(b)b.setAttribute('aria-current',x===k?'true':'false')})}
  window.siraAlt=function(k){
   if(SIRA_ALT.indexOf(k)<0)k='sira';

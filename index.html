@@ -39,7 +39,7 @@ button{font-family:inherit;cursor:pointer}
 .rozet{background:var(--rozet);color:var(--rozet-yazi);font-weight:800;font-size:15px;padding:7px 11px;border-radius:9px;letter-spacing:.5px}
 /* ===== Sekme alanları ===== */
 .sek{display:none}
-body[data-sekme=aracim] #sek_aracim,body[data-sekme=sira] #sek_sira,body[data-sekme=seferler] #sek_seferler,body[data-sekme=daha] #sek_daha{display:block}
+body[data-sekme=aracim] #sek_aracim,body[data-sekme=sira] #sek_sira,body[data-sekme=daha] #sek_daha{display:block}
 .sar{max-width:600px;margin:0 auto;padding:16px 16px calc(var(--alt-boslugu) + 16px)}
 h2{font-size:24px;font-weight:800;margin:0;letter-spacing:-.3px}
 h3{font-size:18px;font-weight:800;margin:14px 0 6px}
@@ -158,7 +158,7 @@ body[data-sekme=aracim] #aksiyon{display:block}
 .altsek button[aria-current=true]{background:var(--kart);color:var(--tab-aktif);font-weight:800;box-shadow:0 1px 3px var(--gol)}
 .alt-pan{display:none}
 #sek_sira[data-alt=sira] [data-p=sira],#sek_sira[data-alt=son] [data-p=son],#sek_sira[data-alt=tum] [data-p=tum],
-#sek_daha[data-alt=sira] [data-p=sira],#sek_daha[data-alt=ayar] [data-p=ayar],#sek_daha[data-alt=saat] [data-p=saat],#sek_daha[data-alt=tel] [data-p=tel],#sek_daha[data-alt=veri] [data-p=veri],#sek_daha[data-alt=diger] [data-p=diger]{display:block}
+#sek_daha[data-alt=sira] [data-p=sira],#sek_daha[data-alt=ayar] [data-p=ayar],#sek_daha[data-alt=saat] [data-p=saat],#sek_daha[data-alt=uzat] [data-p=uzat],#sek_daha[data-alt=tel] [data-p=tel],#sek_daha[data-alt=veri] [data-p=veri],#sek_daha[data-alt=diger] [data-p=diger]{display:block}
 body[data-admin="0"] .sadmin{display:none}
 .rz{background:var(--kirmizi);color:#fff;border-radius:20px;font-size:12px;font-weight:800;padding:1px 8px;min-width:20px;text-align:center}
 #alt button{position:relative}
@@ -275,8 +275,6 @@ span[style*="#d33b34"]{background:var(--kirmizi)!important}
   </div>
  </div>
 </section>
-<!-- ===== SEFERLER ===== -->
-<section id="sek_seferler" class="sek" aria-label="Seferler"><div class="sar"><div id="alanSeferler"></div></div></section>
 <!-- ===== DAHA FAZLA ===== -->
 <section id="sek_daha" class="sek" data-alt="sira" aria-label="Daha fazla"><div class="sar">
  <div id="hesap" class="kutu hesap"></div>
@@ -284,6 +282,7 @@ span[style*="#d33b34"]{background:var(--kirmizi)!important}
   <button type="button" id="dt_sira" role="tab" aria-current="true" onclick="dahaAlt('sira')">Sıra ve araçlar</button>
   <button type="button" id="dt_ayar" role="tab" onclick="dahaAlt('ayar')">Sıra ayarları</button>
   <button type="button" id="dt_saat" role="tab" class="sadmin" onclick="dahaAlt('saat')">Sefer saatleri</button>
+  <button type="button" id="dt_uzat" role="tab" onclick="dahaAlt('uzat')">Günün uzatması</button>
   <button type="button" id="dt_tel" role="tab" class="sadmin" onclick="dahaAlt('tel')">Telefonlar <span class="rz" id="dt_tel_rz" hidden></span></button>
   <button type="button" id="dt_veri" role="tab" onclick="dahaAlt('veri')">Veriler</button>
   <button type="button" id="dt_diger" role="tab" onclick="dahaAlt('diger')">Diğer</button>
@@ -316,11 +315,13 @@ span[style*="#d33b34"]{background:var(--kirmizi)!important}
     <button id="m_yaz" onclick="mevsimSec('yaz')">Yaz – 8 nöbetçi</button>
     <button id="m_kis" onclick="mevsimSec('kis')">Kış – 7 nöbetçi</button>
    </div>
-   <p class="kucuk" style="margin:12px 0 0">Bu seçimler Sıra, Seferler ve hesap tablolarını etkiler.</p>
+   <p class="kucuk" style="margin:12px 0 0">Bu seçimler Sıra ve hesap tablolarını etkiler.</p>
   </section>
  </div>
  <!-- Sefer saatleri (yönetici) -->
  <div class="alt-pan" data-p="saat"><div id="alanSaat"></div></div>
+ <!-- Günün uzatması -->
+ <div class="alt-pan" data-p="uzat"><section class="kutu"><div class="bas"><h2>Günün uzatması</h2></div><div id="alanUzat"></div></section></div>
  <!-- Telefonlar (yönetici) -->
  <div class="alt-pan" data-p="tel"><div id="alanTel"></div></div>
  <!-- Veriler -->
@@ -349,7 +350,6 @@ span[style*="#d33b34"]{background:var(--kirmizi)!important}
 <nav id="alt" aria-label="Ana gezinme"><div class="ic">
  <button type="button" id="t_aracim" aria-current="page" onclick="altSekme('aracim')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="2.5"/><path d="M4 11h16M8 17v3M16 17v3"/><path d="M8 14h.01M16 14h.01"/></svg>Aracım</button>
  <button type="button" id="t_sira" onclick="altSekme('sira')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Sıra</button>
- <button type="button" id="t_seferler" onclick="altSekme('seferler')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Seferler</button>
  <button type="button" id="t_daha" onclick="altSekme('daha')"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></svg><i class="nokta-rz" id="dahaRz" hidden></i>Daha fazla</button>
 </div></nav>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
