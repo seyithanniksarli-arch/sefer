@@ -138,12 +138,16 @@ function adminCihazKaydet(){
  ref.get().then(d=>{const x=d.data();if(!x||!x.onay)ref.set({kod:CKOD,onay:true,plaka:(x&&x.plaka)||'',model:cModel(),ad:'Yönetici',z:Date.now()},{merge:true})}).catch(()=>{ADMKAYIT=false});
 }
 function zaman(z){if(!z)return '';const d=new Date(z);return d.toLocaleDateString('tr-TR')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function durumHtml(x){
+ if(x.gor&&Date.now()-x.gor<=60000)return '<div style="font-weight:800;color:#0f8a57">● Aktif</div>';
+ return '<div style="font-weight:800;color:#c0392b">● Pasif <span class="kucuk" style="font-weight:600">'+(x.gor?'son görülme '+zaman(x.gor).replace(/^(\d+)\.(\d+)\.\d+ /,'$1.$2 '):'hiç görülmedi')+'</span></div>';
+}
 function telHtml(){
  const L=Object.entries(CLIST).sort((a,b)=>(b[1].z||0)-(a[1].z||0));
  const bek=L.filter(x=>!x[1].onay),ony=L.filter(x=>x[1].onay);
  const inp='style="width:110px;font-size:18px;padding:9px;border-radius:10px;border:1.5px solid #d5dde5;font-family:inherit"';
  const bt=(r,t,f)=>'<button onclick="'+f+'" style="font-family:inherit;font-size:16px;font-weight:800;border:0;border-radius:10px;padding:10px 14px;background:'+r+';color:#fff">'+t+'</button>';
- const sat=(id,x,yeni)=>'<div style="border-top:1px solid var(--cizgi2);padding:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:24px;letter-spacing:3px">'+(x.kod||'----')+'</b> <span class="kucuk">'+(x.model||'')+(x.ad?' · '+x.ad:'')+(id===CIHAZ?' · bu telefon':'')+'</span>'+(yeni&&x.istek?'<div style="font-weight:800;color:#0f8a57">İstediği plaka: '+x.istek+'</div>':'')+'<div class="kucuk">'+zaman(x.z)+'</div></div></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input id="tp_'+id+'" '+inp+' placeholder="Plaka" value="'+(x.plaka||x.istek||'')+'">'+(yeni?bt('#1fa36a','Onayla',"telOnay('"+id+"')"):bt('#16507e','Kaydet',"telOnay('"+id+"')"))+bt('#d33b34','Sil',"telSil('"+id+"')")+'</div></div>';
+ const sat=(id,x,yeni)=>'<div style="border-top:1px solid var(--cizgi2);padding:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:24px;letter-spacing:3px">'+(x.kod||'----')+'</b> <span class="kucuk">'+(x.model||'')+(x.ad?' · '+x.ad:'')+(id===CIHAZ?' · bu telefon':'')+'</span>'+(yeni&&x.istek?'<div style="font-weight:800;color:#0f8a57">İstediği plaka: '+x.istek+'</div>':'')+'<div class="kucuk">'+zaman(x.z)+'</div>'+(yeni?'':durumHtml(x))+'</div></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input id="tp_'+id+'" '+inp+' placeholder="Plaka" value="'+(x.plaka||x.istek||'')+'">'+(yeni?bt('#1fa36a','Onayla',"telOnay('"+id+"')"):bt('#16507e','Kaydet',"telOnay('"+id+"')"))+bt('#d33b34','Sil',"telSil('"+id+"')")+'</div></div>';
  let h='<p class="kucuk">Şoförün istediği plaka kutuya kendiliğinden yazılır. Kodu şoförün ekranındakiyle karşılaştır, doğruysa onayla. Silinen telefon uygulamayı açamaz.</p>';
  h+='<h3>Onay bekleyenler ('+bek.length+')</h3>'+(bek.length?bek.map(x=>sat(x[0],x[1],true)).join(''):'<p class="kucuk">Bekleyen yok.</p>');
  h+='<h3>Onaylı telefonlar ('+ony.length+')</h3>'+(ony.length?ony.map(x=>sat(x[0],x[1],false)).join(''):'<p class="kucuk">Henüz yok.</p>');
@@ -169,6 +173,30 @@ function telSil(id){
  if(!confirm((x.kod||'')+' kodlu telefon'+(x.plaka?' ('+x.plaka+')':'')+' silinsin mi? Uygulamayı bir daha açamaz.'))return;
  FB.collection('cihazlar').doc(id).delete().catch(e=>alert('Silinemedi: '+e.code));
 }
+
+// --- canlılık: uygulama açıkken 30 sn'de bir kendi cihaz belgesine 'gor' yazar (z'ye dokunmaz; update olduğu için belge yoksa oluşturmaz)
+var GORT=null;
+function gorYaz(){
+ if(!FB||!CIHAZ||CIHAZ==='gecici'||document.hidden)return;
+ FB.collection('cihazlar').doc(CIHAZ).update({gor:Date.now()}).catch(()=>{});
+}
+function gorBaslat(){
+ if(GORT||!CIHAZ||CIHAZ==='gecici')return;
+ GORT=setInterval(gorYaz,30000);gorYaz();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)gorYaz()});
+}
+gorBaslat();
+// yönetici Telefonlar sekmesi açıkken Aktif/Pasif'in güncel kalması için 15 sn'de bir yeniden çiz (tek zamanlayıcı)
+var TELYT=null;
+function telYenileBaslat(){
+ if(TELYT)return;
+ TELYT=setInterval(()=>{
+  if(!ADMIN||document.hidden)return;
+  const el=document.getElementById('alanTel');
+  if(el&&el.offsetParent!==null)telBolumYenile();
+ },15000);
+}
+telYenileBaslat();
 
 // --- ekran her çizildiğinde
 const ciz0=ciz;
